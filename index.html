@@ -133,7 +133,7 @@ body.logado #login{display:none}body.logado #app{display:block}
 .foot{border-top:1px solid var(--line);padding:16px 0 40px;font-size:13px;color:var(--mut)}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 </style>
-<main class="wrap"><div class="grid" id="lista"></div><p class="empty" id="vazio" hidden>Nenhum comércio com esses filtros.</p></main>
+<main class="wrap"><div class="grid" id="lista"></div><p class="empty" id="vazio" hidden>Nenhum comércio com esses filtros.</p><div style="text-align:center;margin:16px 0"><p class="meta" id="mostrando"></p><button class="btn" id="mais" type="button" hidden>Mostrar mais</button></div></main>
 
 <footer class="foot"><div class="wrap">
  <span>Contatos de guias públicos de empresas (Guiatelefone, Bendito Guia, Doctoralia), que podem estar desatualizados. O faturamento de cada comércio não é público: confirme na visita. Dados salvos no Supabase.</span>
@@ -194,12 +194,17 @@ function card(l){
   ${l.atualizado?`<div class="meta">Atualizado em ${esc(new Date(l.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}))}</div>`:""}
  </article>`;
 }
+let lim=60,sig="";
 function render(){
  kpis();const v=vis();
  const foco=document.activeElement?.closest?.(".c")?.dataset.id;
  if(foco&&document.activeElement.tagName==="TEXTAREA"){return}
- $("lista").innerHTML=v.map(card).join("");$("vazio").hidden=v.length>0;
+ const ns=JSON.stringify(st);if(ns!==sig){sig=ns;lim=60}
+ $("lista").innerHTML=v.slice(0,lim).map(card).join("");$("vazio").hidden=v.length>0;
+ $("mostrando").textContent=v.length?`Mostrando ${Math.min(lim,v.length)} de ${v.length}`:"";
+ $("mais").hidden=v.length<=lim;
 }
+$("mais").addEventListener("click",()=>{lim+=60;render()});
 async function salvar(id,patch){
  const l=leads.find(x=>x.id===id);if(!l)return;Object.assign(l,patch,{atualizado:Date.now()});
  if(!db){$("estado").textContent="Sem conexão: alteração não salva";return}
@@ -239,9 +244,14 @@ tplBar();filtros();render();
 const norm=r=>({...r,atualizado:r.updated_at?Date.parse(r.updated_at):null});
 async function carregar(){
  $("estado").textContent="Carregando…";
- const {data,error}=await db.from("leads").select("*").order("nome");
- if(error){$("estado").textContent="Erro ao carregar os contatos";return}
- leads=data.map(norm);$("estado").textContent=`${leads.length} comércios`;filtros();render();
+ const all=[];
+ for(let i=0;;i+=1000){
+  const {data,error}=await db.from("leads").select("*").order("id").range(i,i+999);
+  if(error){$("estado").textContent="Erro ao carregar os contatos";return}
+  all.push(...data);$("estado").textContent=`Carregando… ${all.length}`;
+  if(data.length<1000)break;
+ }
+ leads=all.map(norm);$("estado").textContent=`${leads.length} comércios`;filtros();render();
  db.channel("leads").on("postgres_changes",{event:"*",schema:"public",table:"leads"},p=>{
   if(p.eventType==="DELETE"){leads=leads.filter(x=>x.id!==p.old.id)}
   else{const r=norm(p.new),k=leads.findIndex(x=>x.id===r.id);if(k<0)leads.push(r);else leads[k]=r}
