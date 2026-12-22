@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PosWallet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1614);--ink:light-dark(#14201d,#e8f1ee);--mut:light-dark(#5b6b67,#9fb2ad);--line:light-dark(#dfe7e4,#22332f);--card:light-dark(#ffffff,#12201d);--soft:light-dark(#f3f7f5,#16241f);--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--wa:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button,select,input,textarea{border-radius:10px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--g);color:#fff;padding:28px 0 22px}
+.top h1{font-size:clamp(32px,6vw,48px)}
+.top p{margin:8px 0 0;color:var(--lime);max-width:62ch}
+.kpis{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;padding:8px 12px;border-radius:12px;cursor:pointer;min-height:44px;text-align:left}
+.kpi b{display:block;font:700 22px/1 "Inter Tight",sans-serif}
+.kpi span{font-size:13px;color:var(--lime)}
+.kpi[aria-pressed=true]{background:var(--lime);color:var(--g)}.kpi[aria-pressed=true] span{color:var(--g)}
+.me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;font-size:14px;color:var(--lime)}
+.me input{background:#fff;color:#14201d;border:0;padding:8px 10px;min-height:40px;width:220px}
+</style>
+<style>
+#login{min-height:100vh;display:grid;place-items:center;background:var(--g);padding:16px}
+#login form{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;width:min(380px,100%);display:grid;gap:12px}
+#login h1{font-size:32px;color:var(--g)}
+:root[data-theme=dark] #login h1{color:var(--lime)}
+#login input{min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);width:100%}
+#login .err{color:var(--coral);font-size:14px;min-height:20px}
+#app{display:none}
+body.logado #login{display:none}body.logado #app{display:block}
+.sair{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;min-height:40px;padding:6px 12px;cursor:pointer;margin-left:auto}
+</style>
+<section id="login"><form id="loginForm">
+ <h1>PosWallet</h1>
+ <p style="margin:0;color:var(--mut)">Entre para ver e atualizar seus comércios.</p>
+ <label>E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+ <label>Senha<input id="lSenha" type="password" autocomplete="current-password" required></label>
+ <button class="btn pri" type="submit">Entrar</button>
+ <div class="err" id="lErr"></div>
+</form></section>
+<div id="app">
+<header class="top">
+ <div class="wrap">
+  <h1>PosWallet</h1>
+  <p>Paranoá, Lago Sul, São Sebastião, Jardim Botânico, Sobradinho e Planaltina. Toque no WhatsApp, mande a mensagem e atualize o status.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="me" style="display:flex;width:100%;gap:8px;flex-wrap:wrap;align-items:center"><label class="me" style="margin:0">Seu nome na mensagem <input id="meuNome" placeholder="Ex.: Júlio" autocomplete="given-name"></label><span id="quem"></span><button class="sair" id="sair" type="button">Sair</button></div>
+ </div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.bar .wrap{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr)) auto;gap:8px}
+.bar input,.bar select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}
+@media(max-width:760px){.bar .wrap{grid-template-columns:1fr 1fr}.bar #q{grid-column:1/-1}}
+@media(max-width:900px){.bar{position:static}}
+</style>
+<div class="bar"><div class="wrap">
+ <input id="q" type="search" placeholder="Buscar nome, endereço ou telefone" aria-label="Buscar">
+ <select id="fReg" aria-label="Região"></select>
+ <select id="fCat" aria-label="Categoria"></select>
+ <select id="fSt" aria-label="Status"></select>
+ <button class="btn pri" id="novoBtn" type="button">+ Comércio</button>
+</div></div>
+
+<style>
+.form{display:none;background:var(--soft);border-bottom:1px solid var(--line);padding:16px 0}
+.form.on{display:block}
+.form .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.form input,.form select{min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.form label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.form .act{display:flex;gap:8px;align-items:end}
+@media(max-width:760px){.form .wrap{grid-template-columns:1fr}}
+</style>
+<form class="form" id="form"><div class="wrap">
+ <label>Nome do comércio<input id="nNome" required></label>
+ <label>Categoria<input id="nCat" list="cats" placeholder="Ex.: Salão de beleza"></label>
+ <label>Região<input id="nReg" list="regs" placeholder="Ex.: Paranoá"></label>
+ <label>Endereço<input id="nEnd"></label>
+ <label>Telefone com DDD<input id="nTel" inputmode="tel" placeholder="61 99999-9999" required></label>
+ <label>Perfil<select id="nPerf"><option>Volume</option><option>Split (parceiros)</option><option>Recorrência</option></select></label>
+ <div class="act"><button class="btn pri" type="submit">Salvar comércio</button><button class="btn" type="button" id="cancelar">Cancelar</button></div>
+</div><datalist id="cats"></datalist><datalist id="regs"></datalist></form>
+
+<style>
+.msgbar{padding:14px 0 4px}
+.msgbar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+#estado{margin-left:auto}
+</style>
+<div class="msgbar"><div class="wrap">
+ <span>Mensagem:</span>
+ <div class="seg" id="tpl"></div>
+ <span id="estado">Carregando…</span>
+</div></div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:12px 0 40px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.c h2{font-size:19px}
+.meta{font-size:13px;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.tag.split{background:var(--lime);color:var(--g);border-color:transparent}
+.tel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.ok{color:var(--wa);font-size:12px;font-weight:600}.fixo{color:var(--mut);font-size:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.wa{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:10px;background:var(--wa);color:#fff;text-decoration:none;font-weight:600}
+.lk{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.c select,.c textarea{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:8px 10px}
+.c select{min-height:44px;font-weight:600}
+.c textarea{min-height:44px;resize:vertical;font-size:15px}
+.st-Fechado{border-color:var(--wa);box-shadow:inset 4px 0 0 var(--wa)}
+.st-Sem{opacity:.6}
+.empty{padding:40px 0;color:var(--mut)}
+.foot{border-top:1px solid var(--line);padding:16px 0 40px;font-size:13px;color:var(--mut)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+</style>
+<main class="wrap"><div class="grid" id="lista"></div><p class="empty" id="vazio" hidden>Nenhum comércio com esses filtros.</p></main>
+
+<footer class="foot"><div class="wrap">
+ <span>Contatos de guias públicos de empresas (Guiatelefone, Bendito Guia, Doctoralia), que podem estar desatualizados. O faturamento de cada comércio não é público: confirme na visita. Dados salvos no Supabase.</span>
+ <button class="btn" id="csv" type="button">Copiar lista em CSV</button>
+ <span id="csvOk"></span>
+</div></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const STATUS=["Novo","Contatado","Respondeu","Café marcado","Visitado","Proposta enviada","Fechado","Sem interesse","Número inválido"];
+const TPL={
+ cafe:{t:"Convite para café",f:(l,n)=>`Olá, tudo bem? Falo com o responsável pela ${l.nome}? Meu nome é ${n}, trabalho com soluções de pagamento aqui na região${l.regiao?" de "+l.regiao:""}. Atendo vários comércios com maquininha, suporte direto pelo WhatsApp e bobina entregue na loja. Posso te pagar um café de 15 minutos essa semana para mostrar uma simulação para o seu negócio, sem compromisso?`},
+ taxa:{t:"Pergunta da taxa",f:(l,n)=>`Olá! Aqui é ${n}, trabalho com maquininhas de cartão${l.regiao?" em "+l.regiao:""}. Uma pergunta rápida para a ${l.nome}: hoje vocês usam qual maquininha e sabem quanto pagam de taxa no débito e no crédito? Faço uma comparação gratuita e, se fizer sentido, passo aí para conversar.`},
+ split:{t:"Parceiros (split)",f:(l,n)=>`Olá, tudo bem? Meu nome é ${n}. Trabalho com uma maquininha que divide o valor automaticamente na hora do pagamento entre o estabelecimento e os profissionais parceiros, sem precisar repassar depois. Para negócios como a ${l.nome}, isso organiza o caixa e a parte fiscal. Posso marcar um café de 15 minutos para te mostrar como funciona?`}
+};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dig=s=>String(s||"").replace(/\D/g,"");
+const fmtTel=t=>{t=dig(t);if(t.startsWith("55"))t=t.slice(2);return t.length===11?`(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}`:t.length===10?`(${t.slice(0,2)}) ${t.slice(2,6)}-${t.slice(6)}`:t};
+const cel=t=>{t=dig(t);if(t.startsWith("55"))t=t.slice(2);return t.length===11&&t[2]==="9"};
+let leads=[],db=null,tpl="cafe",kpiSt="";
+let st={q:"",reg:"",cat:"",fst:""};
+try{tpl=localStorage.getItem("tpl")||"cafe";$("meuNome").value=localStorage.getItem("meuNome")||""}catch(e){}
+const nome=()=>($("meuNome").value.trim()||"Júlio");
+
+function opts(el,arr,all){el.innerHTML=`<option value="">${all}</option>`+arr.map(v=>`<option>${esc(v)}</option>`).join("")}
+function filtros(){
+ const regs=[...new Set(leads.map(l=>l.regiao).filter(Boolean))].sort(),cats=[...new Set(leads.map(l=>l.categoria).filter(Boolean))].sort();
+ opts($("fReg"),regs,"Todas as regiões");opts($("fCat"),cats,"Todas as categorias");opts($("fSt"),STATUS,"Todos os status");
+ $("fReg").value=st.reg;$("fCat").value=st.cat;$("fSt").value=st.fst;
+ $("cats").innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join("");$("regs").innerHTML=regs.map(c=>`<option value="${esc(c)}">`).join("");
+}
+function tplBar(){$("tpl").innerHTML=Object.entries(TPL).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===tpl}">${v.t}</button>`).join("")}
+function msgFor(l){const k=(tpl==="cafe"&&/split/i.test(l.perfil||""))?"split":tpl;return TPL[k].f(l,nome())}
+function waLink(l){let t=dig(l.telefone);if(!t.startsWith("55"))t="55"+t;return `https://wa.me/${t}?text=${encodeURIComponent(msgFor(l))}`}
+function kpis(){
+ const c={};leads.forEach(l=>c[l.status||"Novo"]=(c[l.status||"Novo"]||0)+1);
+ const show=["Novo","Contatado","Respondeu","Café marcado","Fechado"];
+ $("kpis").innerHTML=`<button class="kpi" type="button" data-s="" aria-pressed="${!st.fst}"><b>${leads.length}</b><span>Total</span></button>`+show.map(s=>`<button class="kpi" type="button" data-s="${s}" aria-pressed="${st.fst===s}"><b>${c[s]||0}</b><span>${s}</span></button>`).join("");
+}
+function vis(){
+ const q=st.q.toLowerCase(),qd=dig(st.q);
+ return leads.filter(l=>(!st.reg||l.regiao===st.reg)&&(!st.cat||l.categoria===st.cat)&&(!st.fst||(l.status||"Novo")===st.fst)&&(!q||[l.nome,l.endereco,l.categoria].join(" ").toLowerCase().includes(q)||(qd&&dig(l.telefone).includes(qd))))
+ .sort((a,b)=>STATUS.indexOf(a.status||"Novo")-STATUS.indexOf(b.status||"Novo")||(b.wa?1:0)-(a.wa?1:0)||a.nome.localeCompare(b.nome));
+}
+function card(l){
+ const s=l.status||"Novo",wa=l.wa||cel(l.telefone);
+ return `<article class="c st-${esc(s.split(" ")[0])}" data-id="${esc(l.id)}">
+  <div><h2>${esc(l.nome)}</h2><div class="meta">${esc(l.endereco||"")}</div></div>
+  <div class="tags"><span class="tag">${esc(l.categoria||"")}</span><span class="tag">${esc(l.regiao||"")}</span>${l.perfil&&!/volume/i.test(l.perfil)?`<span class="tag split">${esc(l.perfil)}</span>`:""}</div>
+  <div class="tel"><span>${esc(fmtTel(l.telefone))}</span>${wa?`<span class="ok">WhatsApp</span>`:`<span class="fixo">Fixo: talvez sem WhatsApp</span>`}</div>
+  <div class="acts"><a class="wa" href="${esc(waLink(l))}" target="_blank" rel="noopener" data-act="wa">WhatsApp</a><button class="lk" type="button" data-act="copy">Copiar mensagem</button><a class="lk" href="tel:+55${esc(dig(l.telefone).replace(/^55/,""))}">Ligar</a></div>
+  <select data-act="st" aria-label="Status de ${esc(l.nome)}">${STATUS.map(x=>`<option${x===s?" selected":""}>${x}</option>`).join("")}</select>
+  <textarea data-act="nota" rows="1" placeholder="Anotações (taxa atual, nome do dono, melhor horário…)" aria-label="Anotações">${esc(l.notas||"")}</textarea>
+  ${l.atualizado?`<div class="meta">Atualizado em ${esc(new Date(l.atualizado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}))}</div>`:""}
+ </article>`;
+}
+function render(){
+ kpis();const v=vis();
+ const foco=document.activeElement?.closest?.(".c")?.dataset.id;
+ if(foco&&document.activeElement.tagName==="TEXTAREA"){return}
+ $("lista").innerHTML=v.map(card).join("");$("vazio").hidden=v.length>0;
+}
+async function salvar(id,patch){
+ const l=leads.find(x=>x.id===id);if(!l)return;Object.assign(l,patch,{atualizado:Date.now()});
+ if(!db){$("estado").textContent="Sem conexão: alteração não salva";return}
+ const {error}=await db.from("leads").update(patch).eq("id",id);$("estado").textContent=error?"Erro ao salvar":"Salvo"
+}
+$("lista").addEventListener("change",e=>{const a=e.target.dataset.act,id=e.target.closest(".c")?.dataset.id;if(a==="st"){salvar(id,{status:e.target.value});render()}});
+$("lista").addEventListener("focusout",e=>{if(e.target.dataset.act!=="nota")return;const id=e.target.closest(".c").dataset.id,l=leads.find(x=>x.id===id);if(l&&e.target.value!==(l.notas||""))salvar(id,{notas:e.target.value})});
+$("lista").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-act]");if(!b)return;const id=b.closest(".c").dataset.id,l=leads.find(x=>x.id===id);
+ if(b.dataset.act==="copy"){try{await navigator.clipboard.writeText(msgFor(l));b.textContent="Copiada"}catch(x){b.textContent="Não deu para copiar"}setTimeout(()=>b.textContent="Copiar mensagem",1500)}
+ if(b.dataset.act==="wa"&&(l.status||"Novo")==="Novo"){salvar(id,{status:"Contatado"});setTimeout(render,300)}
+});
+$("tpl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tpl=b.dataset.k;try{localStorage.setItem("tpl",tpl)}catch(x){}tplBar();render()});
+$("meuNome").addEventListener("input",()=>{try{localStorage.setItem("meuNome",$("meuNome").value)}catch(x){}render()});
+$("kpis").addEventListener("click",e=>{const b=e.target.closest(".kpi");if(!b)return;st.fst=b.dataset.s;$("fSt").value=st.fst;render();snap()});
+$("q").addEventListener("input",e=>{st.q=e.target.value;render();snap()});
+[["fReg","reg"],["fCat","cat"],["fSt","fst"]].forEach(([i,k])=>$(i).addEventListener("change",e=>{st[k]=e.target.value;render();snap()}));
+$("novoBtn").addEventListener("click",()=>{$("form").classList.toggle("on");$("nNome").focus()});
+$("cancelar").addEventListener("click",()=>$("form").classList.remove("on"));
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const l={nome:$("nNome").value.trim(),categoria:$("nCat").value.trim(),regiao:$("nReg").value.trim(),endereco:$("nEnd").value.trim(),telefone:dig($("nTel").value),perfil:$("nPerf").value,wa:cel($("nTel").value),status:"Novo",notas:"",fonte:"Manual"};
+ if(!l.nome||l.telefone.length<10){$("estado").textContent="Informe nome e telefone com DDD";return}
+ if(!db){$("estado").textContent="Sem conexão: não salvo";return}
+ const {data,error}=await db.from("leads").insert(l).select().single();
+ if(error){$("estado").textContent="Erro ao adicionar";return}
+ leads.push(norm(data));filtros();render();$("form").reset();$("form").classList.remove("on");$("estado").textContent="Comércio adicionado"
+});
+$("csv").addEventListener("click",async()=>{
+ const cols=["nome","categoria","regiao","endereco","telefone","status","notas"],q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const txt=[cols.join(";"),...leads.map(l=>cols.map(c=>q(c==="telefone"?fmtTel(l[c]):l[c])).join(";"))].join("\n");
+ try{await navigator.clipboard.writeText(txt);$("csvOk").textContent="Copiado. Cole numa planilha."}catch(x){$("csvOk").textContent="Não deu para copiar"}
+});
+function snap(){}
+tplBar();filtros();render();
+
+const norm=r=>({...r,atualizado:r.updated_at?Date.parse(r.updated_at):null});
+async function carregar(){
+ $("estado").textContent="Carregando…";
+ const {data,error}=await db.from("leads").select("*").order("nome");
+ if(error){$("estado").textContent="Erro ao carregar os contatos";return}
+ leads=data.map(norm);$("estado").textContent=`${leads.length} comércios`;filtros();render();
+ db.channel("leads").on("postgres_changes",{event:"*",schema:"public",table:"leads"},p=>{
+  if(p.eventType==="DELETE"){leads=leads.filter(x=>x.id!==p.old.id)}
+  else{const r=norm(p.new),k=leads.findIndex(x=>x.id===r.id);if(k<0)leads.push(r);else leads[k]=r}
+  filtros();render();
+ }).subscribe();
+}
+async function entrar(session){
+ if(!session){document.body.classList.remove("logado");return}
+ document.body.classList.add("logado");$("quem").textContent=session.user.email;
+ if(!leads.length)carregar();
+}
+const cfg=window.POSWALLET||{};
+if(!window.supabase||!cfg.url){$("lErr").textContent="Configuração do Supabase não encontrada (config.js)."}
+else{
+ db=window.supabase.createClient(cfg.url,cfg.key);
+ db.auth.getSession().then(({data})=>entrar(data.session));
+ db.auth.onAuthStateChange((_e,session)=>entrar(session));
+ $("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("lErr").textContent="";
+  const {error}=await db.auth.signInWithPassword({email:$("lEmail").value.trim(),password:$("lSenha").value});
+  if(error)$("lErr").textContent="E-mail ou senha incorretos.";else $("lSenha").value="";
+ });
+ $("sair").addEventListener("click",async()=>{await db.auth.signOut();leads=[];render();});
+}
+}
+</script>
+</body>
+</html>
